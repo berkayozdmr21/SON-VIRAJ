@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Son Viraj — 3D Araba Yarışı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800;1,900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="loading"><div class="spinner"></div><p>Yükleniyor…</p></div>
+
+<section id="menu" class="screen">
+  <header><div class="wallet"><span class="money">₺0</span></div></header>
+  <div class="hero">
+    <h1>SON <em>VİRAJ</em></h1>
+    <p id="menuStats"></p>
+    <nav>
+      <button id="mRace" class="big primary">YARIŞ</button>
+      <button id="mModes" class="big alt">MODLAR</button>
+      <button id="mGarage" class="big">GARAJ</button>
+      <button id="mSettings" class="big">AYARLAR</button>
+      <button id="full" class="big">TAM EKRAN</button>
+    </nav>
+  </div>
+  <footer><span id="menuCar"></span></footer>
+</section>
+
+<section id="garage" class="screen" hidden>
+  <header><button id="gBack" class="back">‹ MENÜ</button><div class="wallet"><span class="money">₺0</span></div></header>
+  <div class="gInfo">
+    <h2 id="gName"></h2><p id="gClass"></p>
+    <div id="gStats"></div>
+    <div id="gAction"></div>
+    <div id="gCare" class="care"></div>
+  </div>
+  <aside class="gPanel">
+    <div class="tabs"><button data-tab="up">YÜKSELTME</button><button data-tab="paint">BOYA</button><button data-tab="look">PARÇA</button></div>
+    <div id="gTab"></div>
+  </aside>
+  <div class="carousel"><button id="gPrev" aria-label="Önceki araba">‹</button><div id="gList"></div><button id="gNext" aria-label="Sonraki araba">›</button></div>
+</section>
+
+<section id="select" class="screen solid" hidden>
+  <header><button id="sBack" class="back">‹ MENÜ</button><button id="sGarage" class="back"><span id="selCar"></span> · DEĞİŞTİR</button><div class="wallet"><span class="money">₺0</span></div></header>
+  <h3>HARİTA</h3><div id="maps"></div>
+  <h3>ZORLUK</h3><div id="diffs"></div>
+  <div id="selCare" class="care wide"></div>
+  <button id="sGo" class="big primary go">YARIŞA BAŞLA</button>
+</section>
+
+<section id="modes" class="screen solid" hidden>
+  <header><button id="modesBack" class="back">‹ MENÜ</button><div class="wallet"><span class="money">₺0</span></div></header>
+  <h3>MODLAR</h3><div id="modeCards"></div>
+</section>
+
+<section id="setup" class="screen solid" hidden>
+  <header><button id="setupBack" class="back">‹ MODLAR</button><div class="wallet"><span class="money">₺0</span></div></header>
+  <h3 id="setupTitle"></h3><p id="setupDesc"></p>
+  <div id="setupOpts"></div>
+  <div id="setupCare" class="care wide"></div>
+  <button id="setupGo" class="big primary go">BAŞLA</button>
+</section>
+
+<section id="settings" class="screen solid" hidden>
+  <header><button id="setBack" class="back">‹ MENÜ</button></header>
+  <h3>AYARLAR</h3><div id="setList"></div>
+  <div class="help">
+    <h3>NASIL OYNANIR</h3>
+    <p>Arabanın benzini ve hasarı kalıcıdır: yarıştan önce depoyu doldur, kaza yaparsan tamir ettir. Atölyede dokun, sürükle ve basılı tut. Yarışta pit cebinde durup benzin alabilirsin. Park ve gezintide FREN tuşu dururken geri vites yapar.</p>
+    <p>İlk 3’e girersen para kazanırsın. Zorluk ve harita zorlaştıkça ödül artar. Bariyere hafif sürtmek sorun değil; yüksek hızla dik çarparsan büyük kaza olur ve yarışı kaybedersin.</p>
+    <p>Telefonu yan tut. Sarı virajlarda ve oklarda fren yap. Bilgisayarda: yön tuşları veya WASD, Boşluk el freni, Shift nitro, C kamera, P duraklat.</p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div class="top">
+    <div id="raceBoxes">
+    <div class="box"><small>SIRA</small><b><span id="hudPos">1</span><i>/6</i></b></div>
+    <div class="box"><small>TUR</small><b id="hudLap">1/3</b></div>
+    <div class="box"><small>SÜRE</small><b id="hudTime">0:00.00</b></div>
+    <span id="hudBadge"></span>
+    </div>
+    <div id="info" class="box" hidden><small id="infoTitle"></small><b id="infoValue"></b></div>
+  </div>
+  <div id="care"><div><span id="careFuelIcon">⛽</span><p><i id="fuelFill"></i></p></div><div><span>🔧</span><p class="dmg"><i id="dmgFill"></i></p></div></div>
+  <div id="navArrow" hidden>▲</div>
+  <div id="evadeBox" hidden><b id="evadeText"></b><p><i id="evadeFill"></i></p></div>
+  <button id="btnAct" hidden></button>
+  <canvas id="minimap" width="170" height="170"></canvas>
+  <div class="hudButtons"><button id="btnCam">KAMERA</button><button id="btnPause">❚❚</button></div>
+  <canvas id="gauge" width="220" height="220"></canvas>
+  <div id="nitroBox"><i id="nitroFill"></i></div>
+  <div class="controls">
+    <div id="steerPad">
+      <div id="arrows"><span id="arrowL">◀</span><span id="arrowR">▶</span></div>
+      <div id="wheel" hidden><i></i></div>
+    </div>
+    <div class="pedals">
+      <button id="btnHand" class="ctl small">EL<br>FRENİ</button>
+      <button id="btnNitro" class="ctl small nitro">N₂O</button>
+      <button id="btnBrake" class="ctl brake">FREN</button>
+      <button id="btnGas" class="ctl gas">GAZ</button>
+    </div>
+  </div>
+  <p class="rotate">Daha iyi görüş için telefonu yan çevir ⟳</p>
+</div>
+<div id="msg" aria-live="polite"></div>
+
+<div id="pause" class="overlay" hidden>
+  <h2>DURAKLATILDI</h2>
+  <button id="pResume" class="big primary">DEVAM ET</button>
+  <button id="pRestart" class="big">YENİDEN BAŞLA</button>
+  <button id="pQuit" class="big">YARIŞTAN ÇIK</button>
+</div>
+
+<section id="results" class="screen overlay" hidden>
+  <h2 id="resTitle"></h2><p id="resInfo"></p>
+  <div id="resPrize"></div>
+  <div id="resTable"></div>
+  <div class="actions"><button id="rAgain" class="big primary">TEKRAR YARIŞ</button><button id="rGarage" class="big">GARAJ</button><button id="rMenu" class="big">MENÜ</button></div>
+</section>
+
+<div id="shop" hidden>
+  <div class="shopHead"><h2 id="shopTitle"></h2><button id="shopClose">✕ KAPAT</button></div>
+  <p id="shopHint"></p>
+  <div id="shopDrop" hidden></div>
+  <div id="shopGhost" hidden><span>☝</span></div>
+  <button id="shopTarget" hidden></button>
+  <div id="shopPick" hidden></div>
+  <div id="shopMeter" hidden><p><i id="shopMeterFill"></i></p><b id="shopMeterText"></b></div>
+  <div class="shopButtons"><button id="shopHold" class="big primary" hidden></button><button id="shopOk" class="big" hidden>TAMAM</button></div>
+</div>
+
+<div id="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
